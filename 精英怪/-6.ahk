@@ -54,12 +54,12 @@ $Tab:: {
         }
         else if (pointIndex == 5) {
             Sleep(390)
-            MouseMove_Click_Sleep(2448, 633, 16)
+            MouseMove_Click_Sleep(2448, 633, 20)
             Loop 4 {
                 Send "f"
                 Sleep(20)
             }
-            Sleep(300)
+            Sleep(480)
             MouseMove_Click_Sleep(1809, 1141, 16)
             MouseMove_Click_Sleep(2300, 1500)
         }
@@ -118,8 +118,8 @@ $Tab:: {
         }
         else if (pointIndex == 13) { ;去稻妻
             Sleep(370)
-            ClickRegion(3, 200)
-            MouseMove_Click_Sleep(206, 1531, 400)
+            ClickRegion(3, 150)
+            MouseMove_Click_Sleep(206, 1531, 580)
             MouseMove_Click_Sleep(1809, 1141, 20)
             MouseMove_Click_Sleep(2300, 1500)
         }

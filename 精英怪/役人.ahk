@@ -33,39 +33,15 @@ $Tab:: {
             Click()
         }
         else if (pointIndex == 2) {
-            Sleep(280)
-            MouseMove(1130, 1003, 0)
-            Click()
-            Sleep(20)
-            MouseMove(2300, 1500, 0)
-            Click()
-
-            Sleep(50)
-            MouseMove(1130, 1003, 0)
-            Click()
-            Sleep(20)
-            MouseMove(2300, 1500, 0)
-            Click()
-
-            Sleep(100)
-            MouseMove(1130, 1003, 0)
-            Click()
-            Sleep(20)
-            MouseMove(2300, 1500, 0)
-            Click()
-
-            Sleep(32)
-            MouseMove(1300, 1050, 0)
-            Click()
-            Sleep(32)
-            MouseMove(1130, 1003, 0)
-            Click()
-            Sleep(580)
-            MouseMove(1830, 1135, 0)
-            Click()
-            Sleep(20)
-            MouseMove(2300, 1500, 0)
-            Click()
+            Sleep(350)
+            MouseMove_Click_Sleep(1109, 991, 20)
+            Loop 4 {
+                Send "f"
+                Sleep(20)
+            }
+            Sleep(480)
+            MouseMove_Click_Sleep(1809, 1141, 16)
+            MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 3) {
             Sleep(280)
