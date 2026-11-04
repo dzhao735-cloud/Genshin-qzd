@@ -32,4 +32,5 @@ Main.ahk
 其他/F10.ahk
 精英怪/荒兽25线.ahk
 精英怪/荒兽36线.ahk
+精英怪/冰心.ahk
 小怪/tx.ahk
