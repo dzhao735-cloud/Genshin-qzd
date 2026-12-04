@@ -218,45 +218,59 @@ Right:: {
     ShowToast("✦ 点位：" pointIndex " / " maxPoints, 900)
 }
 
-; ;火神双码头
-; global fireOn := false
-; global scriptBusy := false
-; XButton2:: {
-;     global fireOn
-;     fireOn := !fireOn
-;     if fireOn {
-;         SetTimer FireLoop, -1
-;     } else {
-;         fireOn := false
-;         Send "{LButton Up}{RButton Up}"
-;     }
-; }
-; FireLoop() {
-;     global fireOn, scriptBusy
-;     while fireOn {
-;         if scriptBusy {
-;             Sleep 100
-;             continue
-;         }
-;         Send "{LButton Down}"
-;         Sleep 205
-;         Send "{RButton Down}"
-;         Sleep 200
-;         Send "{LButton Up}"
-;         Sleep 2
-;         Send "{RButton Up}"
-;         Sleep 2
-;         Send "{LButton Down}"
-;         Sleep 160
-;         Send "{RButton Down}"
-;         Sleep 110
-;         Send "{RButton Up}"
-;         Sleep 1050
-;         Send "{LButton Up}"
-;         Sleep 560
-;     }
-;     Send "{LButton Up}{RButton Up}"
-; }
+;100级的角色(不包括胡桃)——> 火神
+$Home:: {
+    static busy := false
+    if busy
+        return
+    busy := true
+    BlockInput(true)
+    try {
+        Send "l"
+        Sleep(400)
+        MouseMove_Click_Sleep(1969, 801, 2) ;点击第4个角色位
+        MouseMove_Click_Sleep(1521, 827, 2) ;第3个
+        MouseMove_Click_Sleep(1083, 841, 2) ;第2个
+        MouseMove_Click_Sleep(631, 880, 240)  ;第1个
+        MouseMove_Click_Sleep(136, 993, 16) ;挑选切换的角色 第四排第一个
+        MouseMove_Click_Sleep(575, 1517, 370) ;点击更换
+        loop 3 {
+            Send "{Esc}"
+            Sleep(60)
+        }
+    } finally {
+        BlockInput(false)
+    }
+    KeyWait "Home"
+    busy := false
+}
+;100级的角色 ——> 火神
+$Insert:: {
+    static busy := false
+    if busy
+        return
+    busy := true
+    BlockInput(true)
+    try {
+        Send "l"
+        Sleep(400)
+        MouseMove_Click_Sleep(1969, 801, 2) ;点击第4个角色位
+        MouseMove_Click_Sleep(1521, 827, 2) ;第3个
+        MouseMove_Click_Sleep(1083, 841, 2) ;第2个
+        MouseMove_Click_Sleep(631, 880, 240)  ;第1个
+        MouseMove_Click_Sleep(345, 987, 16) ;挑选切换的角色 第四排第二个
+        MouseMove_Click_Sleep(575, 1517, 370) ;点击更换
+        loop 3 {
+            Send "{Esc}"
+            Sleep(60)
+        }
+    } finally {
+        BlockInput(false)
+    }
+    KeyWait "Insert"
+    busy := false
+}
+
 #HotIf
 ; =============================================
 
