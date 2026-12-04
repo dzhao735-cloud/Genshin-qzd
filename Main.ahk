@@ -152,7 +152,7 @@ for _, catName in catOrder {
 
 ; -------- 退出按钮(胶囊形) --------
 yPos += 8
-exitBtn := MakeBtn(myGui, PAD, yPos, LEFT_W, 36, 36, "退　出", "s11 w600", C_WINBG, C_ACC, C_EXITHV, C_ACC, C_EXITBD)
+exitBtn := MakeBtn(myGui, PAD, yPos, LEFT_W, 36, 36, "退 出", "s11 w600", C_WINBG, C_ACC, C_EXITHV, C_ACC, C_EXITBD)
 exitBtn.OnEvent("Click", (*) => ExitApp())
 winH := yPos + 36 + 20
 
@@ -170,6 +170,9 @@ hotkeys := [
     ["F4",  "重新选择路线", 34, 1],
     ["F7",  "圣遗物自动拾取`n(默认开启 且只对-6生效)", 34, 2],
     ["F12", "调整地图大小`n(建议连按两次)", 40, 2],
+    ["home","100级的角色-->火神", 34, 1],
+    ["ins", "90级的角色-->火神", 34, 1],
+
     ["#SEC", "吃药功能", 0, 0],
     ["~/``", "回复体力药 (饭团)", 46, 1],
 ]
