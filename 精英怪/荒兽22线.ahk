@@ -1,6 +1,6 @@
 #Include "..\lib.ahk"
 
-maxPoints := 8
+maxPoints := 10
 #HotIf WinActive("ahk_class UnityWndClass")
 $Tab:: {
     global pointIndex, maxPoints
@@ -12,85 +12,84 @@ $Tab:: {
     try {
         OpenMapQuick(pointIndex)
         if (pointIndex == 1) {
-            Sleep(360)
+            Sleep(390)
             MapMinimize()
             MouseMove(60, 927, 0)
             Loop 3 {
                 Click()
-                Sleep(36)
+                Sleep(32)
             }
             MouseMove_Click_Sleep(1388, 305, 20)
             MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 2) {
-            Sleep(300)
+            Sleep(330)
             MouseMove_Click_Sleep(1433, 908, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
 
             MouseMove_Click_Sleep(1433, 908, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
-
-            MouseMove_Click_Sleep(1433, 908, 20)
-            MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 3) {
-            Sleep(300)
-            MouseMove_Click_Sleep(1587, 1000, 220)
+            Sleep(330)
+            MouseMove_Click_Sleep(1587, 1000, 80)
             MouseMove_Click_Sleep(2300, 1500, 50)
 
-            MouseMove_Click_Sleep(1587, 1000, 220)
+            MouseMove_Click_Sleep(1587, 1000, 80)
             MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 4) {
-            Sleep(300)
-            MouseMove_Click_Sleep(1272, 1081, 20)
+            Sleep(330)
+            MouseMove_Click_Sleep(1236, 772, 80)
             MouseMove_Click_Sleep(2300, 1500, 50)
 
-            MouseMove_Click_Sleep(1272, 1081, 20)
-            MouseMove_Click_Sleep(2300, 1500, 50)
-
-            MouseMove_Click_Sleep(1272, 1081, 20)
+            MouseMove_Click_Sleep(1236, 772, 80)
             MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 5) {
-            Sleep(300)
-            MouseMove_Click_Sleep(1555, 671, 20)
+            Sleep(330)
+            MouseMove_Click_Sleep(1272, 1081, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
 
-            MouseMove_Click_Sleep(1555, 671, 20)
+            MouseMove_Click_Sleep(1272, 1081, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
-
-            MouseMove_Click_Sleep(1555, 671, 20)
-            MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 6) {
-            Sleep(300)
-            MouseMove_Click_Sleep(1524, 583, 20)
+            Sleep(330)
+            MouseMove_Click_Sleep(1555, 671, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
 
-            MouseMove_Click_Sleep(1524, 583, 20)
+            MouseMove_Click_Sleep(1555, 671, 20)
             MouseMove_Click_Sleep(2300, 1500, 50)
-
-            MouseMove_Click_Sleep(1524, 583, 20)
-            MouseMove_Click_Sleep(2300, 1500)
         }
         else if (pointIndex == 7) {
-            Sleep(300)
+            Sleep(330)
+            MouseMove_Click_Sleep(1524, 583, 20)
+            MouseMove_Click_Sleep(2300, 1500, 50)
+
+            MouseMove_Click_Sleep(1524, 583, 20)
+            MouseMove_Click_Sleep(2300, 1500, 50)
+        }
+        else if (pointIndex == 8) {
+            Sleep(330)
             loop 2 {
                 MouseMove_Click_Sleep(2253, 958, 20)
                 MouseMove_Click_Sleep(2300, 1500, 32)
 
-                MouseMove_Click_Sleep(1636, 1072, 50)
+                MouseMove_Click_Sleep(1226, 291, 50)
             }
         }
-        else if (pointIndex == 8) {
-            Sleep(320)
+        else if (pointIndex == 9) {
+            Sleep(370)
             ClickRegion(8, 150)
-            MouseMove_Click_Sleep(1137, 1176, 220)
+            MouseMove_Click_Sleep(1137, 1176, 80)
             MouseMove_Click_Sleep(2300, 1500, 50)
-
-            MouseMove_Click_Sleep(1137, 1176, 220)
-            MouseMove_Click_Sleep(2300, 1500, 50)
+        }
+        else if (pointIndex == 10) {
+            Sleep(370)
+            SendInputDrag(2345, 169, 496, 1527, 700)
+            MouseMove_Click_Sleep(2332, 179, 20)
+            MouseMove_Click_Sleep(2300, 1500)
         }
         pointIndex++
         if (pointIndex > maxPoints) {
