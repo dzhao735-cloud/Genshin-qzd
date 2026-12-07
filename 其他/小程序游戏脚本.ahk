@@ -25,14 +25,14 @@ $F2:: {
 AutoGrabCar(plusposition) {
     switch plusposition {
         case 1:
-            MouseMove_Click_Sleep(714, 500, 120)
+            MouseMove_Click_Sleep(1637, 489, 120)
         case 2:
-            MouseMove_Click_Sleep(713, 943, 120)
+            MouseMove_Click_Sleep(1640, 1002, 120)
         default:
             return
     }
-    MouseMove_Click_Sleep(80, 202, 120)
-    MouseMove_Click_Sleep(623, 1395)
+    MouseMove_Click_Sleep(913, 152, 120)
+    MouseMove_Click_Sleep(1518, 1532, 120)
 }
 
 
