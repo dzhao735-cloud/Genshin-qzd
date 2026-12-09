@@ -5,6 +5,11 @@
 ; 必须在 CheckUpdate() 之前初始化：更新弹窗会用到 g_altHeld
 global g_altHeld := false
 
+; 更新源：按顺序尝试，GitHub 连不上时自动换 jsDelivr（国内通常更稳；注意 jsDelivr 对分支有缓存，新版本可能延迟生效）
+global g_bases := ["https://raw.githubusercontent.com/dzhao735-cloud/Genshin-qzd/main/"
+                 , "https://cdn.jsdelivr.net/gh/dzhao735-cloud/Genshin-qzd@main/"]
+global g_okIdx := 1   ; 上一次成功的源，优先使用
+
 CheckUpdate()
 
 LaunchRoute(filepath, *) {
@@ -317,10 +322,8 @@ OnSetCursor(wParam, lParam, msg, hwnd) {
 }
 
 CheckUpdate() {
-    static base := "https://raw.githubusercontent.com/dzhao735-cloud/Genshin-qzd/main/"
-
-    ; ---- 1. 取远端版本号（自动重试；网络不稳时常常要试几次才通）----
-    remoteVer := CleanVer(FetchText(base "version.txt", "正在检查更新"))
+    ; ---- 1. 取远端版本号（多个源 + 自动重试；网络不稳时常常要试几次才通）----
+    remoteVer := CleanVer(FetchText("version.txt", "正在检查更新"))
     if !RegExMatch(remoteVer, "^\d+(\.\d+)*$") {   ; 空 / 404 / 登录跳转页等都不是合法版本号
         ToolTip("无法连接更新服务器，已跳过本次更新检查", A_ScreenWidth/2 - 150, A_ScreenHeight/2)
         SetTimer(() => ToolTip(), -4000)
@@ -335,7 +338,7 @@ CheckUpdate() {
         return
 
     ; ---- 2. 取文件列表 ----
-    fileList := FetchText(base "filelist.txt", "正在获取文件列表")
+    fileList := FetchText("filelist.txt", "正在获取文件列表")
     files := []
     for rawLine in StrSplit(fileList, "`n") {
         line := Trim(StrReplace(StrReplace(rawLine, "`r", ""), Chr(0xFEFF), ""))
@@ -347,7 +350,7 @@ CheckUpdate() {
         return
     }
 
-    ; ---- 3. 先全部下载到临时文件（每个文件自动重试）；任何一个失败都不动原文件 ----
+    ; ---- 3. 先全部下载到临时文件（每个文件自动重试、自动换源）；任何一个失败都不动原文件 ----
     failed := []
     tmpList := []
     total := files.Length
@@ -358,7 +361,7 @@ CheckUpdate() {
         if (dir != "" && !FileExist(dir))
             DirCreate(dir)
         ToolTip("正在全力同步中，请稍候...`n进度: (" i "/" total ")`n当前文件: " line, A_ScreenWidth/2 - 150, A_ScreenHeight/2)
-        if FetchFile(base . EncodeUrl(line), tmpPath)
+        if FetchFile(EncodeUrl(line), tmpPath)
             tmpList.Push([tmpPath, localPath])
         else
             failed.Push(line)
@@ -409,46 +412,71 @@ CleanVer(s) {
     return Trim(StrReplace(s, Chr(0xFEFF), ""), " `t`r`n")
 }
 
-; 取文本，最多重试4次。每次先用 WinHttp，失败再用 WinINet（走系统代理，和浏览器一致）。失败返回 ""
-FetchText(url, tip := "") {
+; 尝试顺序：上次成功的源排最前，其余按原顺序
+SourceOrder() {
+    global g_bases, g_okIdx
+    order := [g_okIdx]
+    Loop g_bases.Length {
+        if (A_Index != g_okIdx)
+            order.Push(A_Index)
+    }
+    return order
+}
+
+; 取文本。最多重试4轮（总时长上限约50秒），每轮依次尝试每个源；
+; 每个源先用 WinHttp，失败再用 WinINet（走系统代理，和浏览器一致）。失败返回 ""
+FetchText(rel, tip := "") {
+    global g_bases, g_okIdx
+    t0 := A_TickCount
     Loop 4 {
         if (tip != "")
             ToolTip(tip "...（第" A_Index "次尝试）", A_ScreenWidth/2 - 150, A_ScreenHeight/2)
-        u := url "?_=" A_TickCount          ; 加时间戳，绕过缓存
-        try {
-            whr := ComObject("WinHttp.WinHttpRequest.5.1")
-            whr.Open("GET", u, false)
-            whr.SetTimeouts(5000, 5000, 10000, 10000)
-            whr.Send()
-            if (whr.Status = 200) {
-                ToolTip()
-                return whr.ResponseText
+        for idx in SourceOrder() {
+            u := g_bases[idx] rel "?_=" A_TickCount          ; 加时间戳，绕过缓存
+            try {
+                whr := ComObject("WinHttp.WinHttpRequest.5.1")
+                whr.Open("GET", u, false)
+                whr.SetTimeouts(5000, 5000, 10000, 10000)
+                whr.Send()
+                if (whr.Status = 200) {
+                    g_okIdx := idx
+                    ToolTip()
+                    return whr.ResponseText
+                }
             }
+            tmp := A_Temp "\gz_upd_" A_TickCount ".tmp"
+            try {
+                Download(u, tmp)
+                txt := FileRead(tmp, "UTF-8")
+                FileDelete(tmp)
+                g_okIdx := idx
+                ToolTip()
+                return txt
+            }
+            try FileDelete(tmp)
         }
-        tmp := A_Temp "\gz_upd_" A_TickCount ".tmp"
-        try {
-            Download(u, tmp)
-            txt := FileRead(tmp, "UTF-8")
-            FileDelete(tmp)
-            ToolTip()
-            return txt
-        }
-        try FileDelete(tmp)
+        if (A_TickCount - t0 > 50000)
+            break
         Sleep(800)
     }
     ToolTip()
     return ""
 }
 
-; 下载文件到 dest，最多重试5次；成功返回 true
-FetchFile(url, dest) {
+; 下载文件到 dest，最多重试5轮，每轮依次尝试每个源；成功返回 true
+FetchFile(rel, dest) {
+    global g_bases, g_okIdx
     Loop 5 {
-        try {
-            Download(url "?_=" A_TickCount, dest)
-            if (FileGetSize(dest) > 0)
-                return true
+        for idx in SourceOrder() {
+            try {
+                Download(g_bases[idx] rel "?_=" A_TickCount, dest)
+                if (FileGetSize(dest) > 0) {
+                    g_okIdx := idx
+                    return true
+                }
+            }
+            try FileDelete(dest)
         }
-        try FileDelete(dest)
         Sleep(800)
     }
     return false
