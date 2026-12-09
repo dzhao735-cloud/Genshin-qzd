@@ -318,82 +318,140 @@ OnSetCursor(wParam, lParam, msg, hwnd) {
 
 CheckUpdate() {
     static base := "https://raw.githubusercontent.com/dzhao735-cloud/Genshin-qzd/main/"
-    try {
-        whr := ComObject("WinHttp.WinHttpRequest.5.1")
-        whr.Open("GET", base "version.txt", false)
-        whr.SetTimeouts(5000, 5000, 10000, 10000)
-        whr.Send()
-        remoteVer := Trim(whr.ResponseText)
-    } catch {
+
+    ; ---- 1. 取远端版本号（自动重试；网络不稳时常常要试几次才通）----
+    remoteVer := CleanVer(FetchText(base "version.txt", "正在检查更新"))
+    if !RegExMatch(remoteVer, "^\d+(\.\d+)*$") {   ; 空 / 404 / 登录跳转页等都不是合法版本号
+        ToolTip("无法连接更新服务器，已跳过本次更新检查", A_ScreenWidth/2 - 150, A_ScreenHeight/2)
+        SetTimer(() => ToolTip(), -4000)
         return
     }
     localVerFile := A_ScriptDir "\version.txt"
-    localVer := FileExist(localVerFile) ? Trim(FileRead(localVerFile)) : "0"
-    if (remoteVer = localVer || remoteVer = "")
+    localVer := FileExist(localVerFile) ? CleanVer(FileRead(localVerFile)) : "0"
+    if (remoteVer = localVer)
         return
     if MsgNoActivate("发现新版本 v" remoteVer "  （当前 v" localVer ")`n是否立即更新?",
               "脚本更新", "YesNo") != "Yes"
         return
-    try {
-        whr.Open("GET", base "filelist.txt", false)
-        whr.Send()
-        fileList := whr.ResponseText
-    } catch {
-        MsgNoActivate("获取文件列表失败，请检查网络。", "更新失败")
+
+    ; ---- 2. 取文件列表 ----
+    fileList := FetchText(base "filelist.txt", "正在获取文件列表")
+    files := []
+    for rawLine in StrSplit(fileList, "`n") {
+        line := Trim(StrReplace(StrReplace(rawLine, "`r", ""), Chr(0xFEFF), ""))
+        if (line != "" && SubStr(line, 1, 1) != ";" && line != "version.txt")
+            files.Push(line)
+    }
+    if (files.Length = 0) {
+        MsgNoActivate("获取文件列表失败，请检查网络后重试。", "更新失败")
         return
     }
-    
-    ; ===== 新增：统计需要下载的文件总数 =====
-    totalFiles := 0
-    for rawLine in StrSplit(fileList, "`n") {
-        line := Trim(StrReplace(rawLine, "`r", ""))
-        if (line != "" && SubStr(line, 1, 1) != ";" && line != "version.txt")
-            totalFiles++
-    }
-    
+
+    ; ---- 3. 先全部下载到临时文件（每个文件自动重试）；任何一个失败都不动原文件 ----
     failed := []
-    successCount := 0 ; 新增：成功下载的计数器
-    
-    for rawLine in StrSplit(fileList, "`n") {
-        line := Trim(StrReplace(rawLine, "`r", ""))
-        if (line = "" || SubStr(line, 1, 1) = ";")
-            continue
+    tmpList := []
+    total := files.Length
+    for i, line in files {
         localPath := A_ScriptDir "\" StrReplace(line, "/", "\")
+        tmpPath := localPath ".updtmp"
         SplitPath(localPath,, &dir)
         if (dir != "" && !FileExist(dir))
             DirCreate(dir)
-        try {
-            if (line = "version.txt")
-                continue
-                
-            ; ===== 新增：在屏幕中央动态显示下载进度 =====
-            currentProgress := successCount + failed.Length + 1
-            ToolTip("正在全力同步中，请稍候...`n进度: (" currentProgress "/" totalFiles ")`n当前文件: " line, A_ScreenWidth/2 - 150, A_ScreenHeight/2)
-            
-            Download(base . EncodeUrl(line), localPath)
-            successCount++
-        } catch {
+        ToolTip("正在全力同步中，请稍候...`n进度: (" i "/" total ")`n当前文件: " line, A_ScreenWidth/2 - 150, A_ScreenHeight/2)
+        if FetchFile(base . EncodeUrl(line), tmpPath)
+            tmpList.Push([tmpPath, localPath])
+        else
             failed.Push(line)
-        }
     }
-    
-    ToolTip() ; ===== 新增：下载完成后，切断并移除屏幕中央的提示框 =====
-    
+    ToolTip()
+
     if (failed.Length > 0) {
+        for t in tmpList {
+            try FileDelete(t[1])
+        }
         msg := ""
         for f in failed
             msg .= f "`n"
-        MsgNoActivate("以下文件下载失败：`n" msg, "部分更新失败")
-    } else {
-        try {
-            if FileExist(localVerFile)
-                FileDelete(localVerFile)
-            FileAppend(remoteVer, localVerFile, "UTF-8")
-        }
-
-        MsgNoActivate("✅ 更新完成！将重新启动。", "更新成功")
-        Reload
+        MsgNoActivate("以下文件下载失败，本次未对现有文件做任何修改：`n" msg "`n请稍后重试（网络不稳时多试几次）。", "更新失败")
+        return
     }
+
+    ; ---- 4. 全部下载成功后，再统一替换 ----
+    moveFailed := []
+    for t in tmpList {
+        try {
+            FileMove(t[1], t[2], 1)
+        } catch {
+            moveFailed.Push(t[2])
+            try FileDelete(t[1])
+        }
+    }
+    if (moveFailed.Length > 0) {
+        msg := ""
+        for f in moveFailed
+            msg .= f "`n"
+        MsgNoActivate("以下文件替换失败（可能被占用）：`n" msg, "部分更新失败")
+        return
+    }
+
+    ; 版本号只在全部成功后才写入；不带BOM
+    try {
+        if FileExist(localVerFile)
+            FileDelete(localVerFile)
+        FileAppend(remoteVer, localVerFile, "UTF-8-RAW")
+    }
+    MsgNoActivate("✅ 更新完成！将重新启动。", "更新成功")
+    Reload
+}
+
+; 去掉 BOM / 空白 / 换行
+CleanVer(s) {
+    return Trim(StrReplace(s, Chr(0xFEFF), ""), " `t`r`n")
+}
+
+; 取文本，最多重试4次。每次先用 WinHttp，失败再用 WinINet（走系统代理，和浏览器一致）。失败返回 ""
+FetchText(url, tip := "") {
+    Loop 4 {
+        if (tip != "")
+            ToolTip(tip "...（第" A_Index "次尝试）", A_ScreenWidth/2 - 150, A_ScreenHeight/2)
+        u := url "?_=" A_TickCount          ; 加时间戳，绕过缓存
+        try {
+            whr := ComObject("WinHttp.WinHttpRequest.5.1")
+            whr.Open("GET", u, false)
+            whr.SetTimeouts(5000, 5000, 10000, 10000)
+            whr.Send()
+            if (whr.Status = 200) {
+                ToolTip()
+                return whr.ResponseText
+            }
+        }
+        tmp := A_Temp "\gz_upd_" A_TickCount ".tmp"
+        try {
+            Download(u, tmp)
+            txt := FileRead(tmp, "UTF-8")
+            FileDelete(tmp)
+            ToolTip()
+            return txt
+        }
+        try FileDelete(tmp)
+        Sleep(800)
+    }
+    ToolTip()
+    return ""
+}
+
+; 下载文件到 dest，最多重试5次；成功返回 true
+FetchFile(url, dest) {
+    Loop 5 {
+        try {
+            Download(url "?_=" A_TickCount, dest)
+            if (FileGetSize(dest) > 0)
+                return true
+        }
+        try FileDelete(dest)
+        Sleep(800)
+    }
+    return false
 }
 
 ; 不抢焦点的消息框：用 NoActivate 的 GUI 代替 MsgBox，弹出时不会夺走游戏键盘焦点
